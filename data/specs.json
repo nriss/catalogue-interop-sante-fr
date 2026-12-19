@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-18T12:24:24Z",
+  "lastUpdated": "2026-12-19T11:47:29Z",
   "count": 72,
   "specs": [
     {
@@ -369,9 +369,9 @@
       "fhirVersion": [
         "4.0.1"
       ],
-      "latestVersion": "0.1.0-ballot",
-      "latestDate": "2026-10-20",
-      "latestUrl": "https://interop.esante.gouv.fr/ig/pdlgc/0.1.0-ballot",
+      "latestVersion": "0.1.0",
+      "latestDate": "2026-12-18",
+      "latestUrl": "https://interop.esante.gouv.fr/ig/pdlgc/0.1.0",
       "ciBuild": "https://ansforge.github.io/IG-fhir-portabilite-lgc/main/ig",
       "historyUrl": "https://interop.esante.gouv.fr/ig/pdlgc/history.html",
       "status": "STU1"
