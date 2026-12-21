@@ -624,19 +624,23 @@ async function init() {
   await loadSpecs();
 }
 
-const CATEGORIES_URL = 'https://nriss.github.io/metadata-interop-catalog/main/ig/fr/ValueSet-categorie-specification-vs.json';
+// Les libellés sont dans le CodeSystem (le JSON du ValueSet ne contient pas d'expansion).
+const CATEGORIES_URL = 'https://nriss.github.io/metadata-interop-catalog/main/ig/fr/CodeSystem-categorie-specification-cs.json';
+const LABELS_CACHE_KEY = 'categorie-labels-v1';
 
-// Libellés des catégories : ValueSet publié (à défaut, le code est affiché tel quel).
+// Libellés des catégories : CodeSystem publié, mis en cache dans le navigateur.
+// Hors ligne ou en cas d'erreur, on réutilise le dernier cache ; à défaut le code est affiché tel quel.
 async function loadCategorieLabels() {
   try {
     const res = await fetch(CATEGORIES_URL, { mode: 'cors' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    const vs = await res.json();
-    const contains = (vs.expansion && vs.expansion.contains) || [];
-    return Object.fromEntries(contains.map(c => [c.code, c.display]));
+    const cs = await res.json();
+    const labels = Object.fromEntries((cs.concept || []).map(c => [c.code, c.display]));
+    try { localStorage.setItem(LABELS_CACHE_KEY, JSON.stringify(labels)); } catch (e) { /* stockage indisponible */ }
+    return labels;
   } catch (e) {
-    console.warn('Libellés des catégories indisponibles :', e);
-    return {};
+    console.warn('Libellés des catégories indisponibles, utilisation du cache :', e);
+    try { return JSON.parse(localStorage.getItem(LABELS_CACHE_KEY)) || {}; } catch (e2) { return {}; }
   }
 }
 
