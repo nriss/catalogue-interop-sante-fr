@@ -188,7 +188,7 @@ const GROUPS = [
       { value: 'ANS', label: 'ANS' }, { value: 'CI-SIS', label: 'CI-SIS' },
       { value: 'InteropSanté', label: 'InteropSanté' }, { value: 'Autres', label: 'Autres' } ] },
   { key: 'std', title: 'Standard', options: () => ['FHIR', 'CDA', 'HL7v2', 'Autres'].map(v => ({ value: v, label: v })) },
-  { key: 'st',  title: 'Statut', options: () => [{ value: 'Publié', label: 'Publié' }, { value: 'Ballot', label: 'Ballot' }] },
+  { key: 'st',  title: 'Statut de maturité', options: () => state.statuses },
 ];
 
 const PREDICATES = {
@@ -201,12 +201,17 @@ const PREDICATES = {
 };
 
 const state = {
-  specs: [], categories: [], labels: {},
+  specs: [], categories: [], statuses: [], labels: {},
   q: '', page: 1,
   f: { uc: new Set(), ed: new Set(), std: new Set(), st: new Set() },
 };
 
 // ── Données ────────────────────────────────────────────────────────────────
+// statutMaturite (CI-SIS) -> libellé affiché, dans l'ordre de maturité croissante
+const MATURITE = {
+  'draft': 'Dev', 'public-comment': 'Ballot', 'for-implementation': 'STU', 'final-text': 'Final',
+};
+
 function normalizeSpec(item) {
   const liens = item.liens || {};
   return {
@@ -222,7 +227,7 @@ function normalizeSpec(item) {
     date: item.dateDernierePublication || '',
     tag: item.tag || [],
     categorie: item.categorie || [],
-    status: /-ballot/i.test(item.version || '') ? 'Ballot' : 'Publié',
+    status: MATURITE[item.statutMaturite] || '',
   };
 }
 
@@ -255,6 +260,8 @@ async function init() {
     const codes = [...new Set(state.specs.flatMap(s => s.categorie))];
     codes.sort((a, b) => (b === 'REF') - (a === 'REF') || label(a).localeCompare(label(b), 'fr'));
     state.categories = codes.map(c => ({ value: c, label: label(c) }));
+    const present = new Set(state.specs.map(s => s.status).filter(Boolean));
+    state.statuses = Object.values(MATURITE).filter(l => present.has(l)).map(l => ({ value: l, label: l }));
     // ignore les valeurs d'URL inconnues
     state.f.uc = new Set([...state.f.uc].filter(v => codes.includes(v)));
     const last = state.specs.map(s => s.date).filter(Boolean).sort().pop();

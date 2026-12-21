@@ -535,6 +535,8 @@
         <span class="filter-label">Statut</span>
         <button class="filter-btn active" data-filter="status" data-value="all">Tous</button>
         <button class="filter-btn" data-filter="status" data-value="ballot">Ballot</button>
+        <button class="filter-btn" data-filter="status" data-value="trial-use">STU</button>
+        <button class="filter-btn" data-filter="status" data-value="final-text">Final</button>
       </div>
       <div class="filter-group">
         <label class="filter-check"><input type="checkbox" id="cissisCheck"><span class="box" aria-hidden="true"></span>CI-SIS uniquement</label>
@@ -700,6 +702,8 @@ async function loadSpecs() {
 }
 
 // Statut déduit du suffixe de version (le catalogue ne fournit pas de champ statut).
+const MATURITE = { 'draft': 'draft', 'public-comment': 'ballot', 'for-implementation': 'trial-use', 'final-text': 'final-text' };
+
 function statusFromVersion(v) {
   if (/-ballot/i.test(v || ''))                   return 'ballot';
   return '';
@@ -723,7 +727,7 @@ function normalizeSpec(item) {
     sourceUrl:     liens.source || null,
     categorie:     item.categorie || [],
     tag:           item.tag || [],
-    status:        statusFromVersion(item.version),
+    status:        MATURITE[item.statutMaturite] || statusFromVersion(item.version),
   };
 }
 
