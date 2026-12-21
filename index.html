@@ -178,7 +178,43 @@
       gap: 0.25rem;
       flex-wrap: wrap;
     }
-    .filter-check { font-size: 0.78rem; color: var(--text); display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+    .filter-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.22rem 0.7rem 0.22rem 0.45rem;
+      border-radius: 1rem;
+      border: 1px solid var(--border);
+      background: white;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+      transition: all 0.12s;
+    }
+    .filter-check input { position: absolute; opacity: 0; pointer-events: none; }
+    .filter-check .box {
+      width: 14px; height: 14px;
+      border: 1.5px solid #b6bfcc;
+      border-radius: 4px;
+      background: white;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: all 0.12s;
+    }
+    .filter-check .box::after {
+      content: '';
+      width: 8px; height: 4px;
+      border-left: 2px solid white; border-bottom: 2px solid white;
+      transform: rotate(-45deg) translate(1px, -1px) scale(0);
+      transition: transform 0.12s;
+    }
+    .filter-check:hover { border-color: var(--blue); color: var(--blue); }
+    .filter-check:hover .box { border-color: var(--blue); }
+    .filter-check:has(input:checked) { background: var(--blue); border-color: var(--blue); color: white; font-weight: 600; }
+    .filter-check:has(input:checked) .box { background: white; border-color: white; }
+    .filter-check:has(input:checked) .box::after { border-color: var(--blue); transform: rotate(-45deg) translate(1px, -1px) scale(1); }
+    .filter-check:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
     .filter-label {
       font-size: 0.7rem;
       color: var(--text-muted);
@@ -486,7 +522,7 @@
         <button class="filter-btn" data-filter="status" data-value="ballot">Ballot</button>
       </div>
       <div class="filter-group">
-        <label class="filter-check"><input type="checkbox" id="cissisCheck"> CI-SIS uniquement</label>
+        <label class="filter-check"><input type="checkbox" id="cissisCheck"><span class="box" aria-hidden="true"></span>CI-SIS uniquement</label>
       </div>
       <div class="filter-group">
         <span class="filter-label">Catégorie</span>
