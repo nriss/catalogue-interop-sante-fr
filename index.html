@@ -338,6 +338,7 @@
     .bv-fhir { background: #e3f6e8; color: #1b5e20; opacity: 0.9; }
 
     /* Status */
+    .bs-dev   { background: var(--grey-light); color: var(--grey); }
     .bs-bal   { background: var(--orange-light); color: var(--orange); }
     .bs-stu   { background: var(--blue-light); color: var(--blue); }
     .bs-fin   { background: var(--green-light); color: var(--green); }
@@ -534,9 +535,9 @@
       <div class="filter-group">
         <span class="filter-label">Statut</span>
         <button class="filter-btn active" data-filter="status" data-value="all">Tous</button>
-        <button class="filter-btn" data-filter="status" data-value="ballot">Ballot</button>
-        <button class="filter-btn" data-filter="status" data-value="trial-use">STU</button>
-        <button class="filter-btn" data-filter="status" data-value="final-text">Final</button>
+        <button class="filter-btn" data-filter="status" data-value="public-comment">Concertation publique</button>
+        <button class="filter-btn" data-filter="status" data-value="for-implementation">Pour mise en œuvre</button>
+        <button class="filter-btn" data-filter="status" data-value="final-text">Texte final</button>
       </div>
       <div class="filter-group">
         <label class="filter-check"><input type="checkbox" id="cissisCheck"><span class="box" aria-hidden="true"></span>CI-SIS uniquement</label>
@@ -702,10 +703,8 @@ async function loadSpecs() {
 }
 
 // Statut déduit du suffixe de version (le catalogue ne fournit pas de champ statut).
-const MATURITE = { 'draft': 'draft', 'public-comment': 'ballot', 'for-implementation': 'trial-use', 'final-text': 'final-text' };
-
 function statusFromVersion(v) {
-  if (/-ballot/i.test(v || ''))                   return 'ballot';
+  if (/-ballot/i.test(v || ''))                   return 'public-comment';
   return '';
 }
 
@@ -727,7 +726,7 @@ function normalizeSpec(item) {
     sourceUrl:     liens.source || null,
     categorie:     item.categorie || [],
     tag:           item.tag || [],
-    status:        MATURITE[item.statutMaturite] || statusFromVersion(item.version),
+    status:        item.statutMaturite || statusFromVersion(item.version),
   };
 }
 
@@ -832,14 +831,17 @@ function typeBadgeClass(t) {
   return 'bt-other';
 }
 
-function statusBadge(s, publisher) {
-  if (!s) {
-    return '';
-  }
-  if (s === 'ballot')                    return `<span class="badge bs-bal">Ballot</span>`;
-  if (s === 'trial-use' || s === 'release' || s === 'normative+trial-use') return `<span class="badge bs-stu">STU</span>`;
-  if (s === 'final-text' || s === 'active' || s === 'normative') return `<span class="badge bs-fin">Final</span>`;
-  return '';
+function statusBadge(s) {
+  const badges = {
+    'draft':              ['bs-dev', 'Brouillon'],
+    'public-comment':     ['bs-bal', 'Concertation publique'],
+    'for-implementation': ['bs-stu', 'Pour mise en œuvre'],
+    'final-text':         ['bs-fin', 'Texte final'],
+    'withdrawn':          ['bs-dev', 'Retirée'],
+    'deprecated':         ['bs-dev', 'Obsolète'],
+  };
+  const b = badges[s];
+  return b ? `<span class="badge ${b[0]}">${b[1]}</span>` : '';
 }
 
 function relevanceScore(spec, query) {

@@ -173,7 +173,9 @@
 
 const SPECS_URL = 'https://raw.githubusercontent.com/nriss/metadata-interop-catalog/main/input/examples/SpecificationMetadataList.json';
 const CATEGORIES_URL = 'https://nriss.github.io/metadata-interop-catalog/main/ig/fr/CodeSystem-categorie-specification-cs.json';
+const STATUTS_URL = 'https://nriss.github.io/metadata-interop-catalog/main/ig/fr/CodeSystem-statut-maturite-specification-cs.json';
 const LABELS_CACHE_KEY = 'categorie-labels-v1';
+const STATUTS_CACHE_KEY = 'statut-maturite-labels-v1';
 const VERSION_KEY = 'catalogue-version';
 const PAGE_SIZE = 12;
 
@@ -185,32 +187,30 @@ const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '
 const GROUPS = [
   { key: 'uc',  title: "Cas d'usage", options: () => state.categories },
   { key: 'ed',  title: 'Éditeur', options: () => [
-      { value: 'ANS', label: 'ANS' }, { value: 'CI-SIS', label: 'CI-SIS' },
-      { value: 'InteropSanté', label: 'InteropSanté' }, { value: 'Autres', label: 'Autres' } ] },
+      { value: 'ANS', label: 'ANS' }, { value: 'InteropSanté', label: 'InteropSanté' }, { value: 'Autres', label: 'Autres' } ] },
+  // CI-SIS n'est pas un éditeur mais un cadre : case à cocher distincte, basée sur le tag CI-SIS
+  { key: 'ci',  title: "Cadre d'interopérabilité", options: () => [{ value: 'CI-SIS', label: 'Spécifications du CI-SIS uniquement' }] },
   { key: 'std', title: 'Standard', options: () => ['FHIR', 'CDA', 'HL7v2', 'Autres'].map(v => ({ value: v, label: v })) },
   { key: 'st',  title: 'Statut de maturité', options: () => state.statuses },
 ];
 
 const PREDICATES = {
   uc:  (s, v) => (s.categorie || []).includes(v),
-  ed:  (s, v) => v === 'CI-SIS' ? (s.tag || []).includes('CI-SIS')
-               : v === 'Autres' ? !['ANS', 'InteropSanté'].includes(s.publisher)
-               : s.publisher === v,
+  ed:  (s, v) => v === 'Autres' ? !['ANS', 'InteropSanté'].includes(s.publisher) : s.publisher === v,
+  ci:  (s, v) => (s.tag || []).includes(v),
   std: (s, v) => v === 'Autres' ? !['FHIR', 'CDA', 'HL7v2'].includes(s.specType) : s.specType === v,
   st:  (s, v) => s.status === v,
 };
 
 const state = {
-  specs: [], categories: [], statuses: [], labels: {},
+  specs: [], categories: [], statuses: [], labels: {}, statutLabels: {},
   q: '', page: 1,
-  f: { uc: new Set(), ed: new Set(), std: new Set(), st: new Set() },
+  f: { uc: new Set(), ed: new Set(), ci: new Set(), std: new Set(), st: new Set() },
 };
 
 // ── Données ────────────────────────────────────────────────────────────────
-// statutMaturite (CI-SIS) -> libellé affiché, dans l'ordre de maturité croissante
-const MATURITE = {
-  'draft': 'Dev', 'public-comment': 'Ballot', 'for-implementation': 'STU', 'final-text': 'Final',
-};
+// Statuts de maturité : cycle de vie du CI-SIS, dans l'ordre (libellés lus dans le CodeSystem publié).
+const CYCLE_DE_VIE = ['draft', 'public-comment', 'for-implementation', 'final-text', 'withdrawn', 'deprecated'];
 
 function normalizeSpec(item) {
   const liens = item.liens || {};
@@ -227,20 +227,21 @@ function normalizeSpec(item) {
     date: item.dateDernierePublication || '',
     tag: item.tag || [],
     categorie: item.categorie || [],
-    status: MATURITE[item.statutMaturite] || '',
+    status: item.statutMaturite || '',
   };
 }
 
-async function loadCategorieLabels() {
+// Libellés d'un CodeSystem publié, mis en cache dans le navigateur (repli si indisponible).
+async function loadLabels(url, cacheKey) {
   try {
-    const res = await fetch(CATEGORIES_URL, { mode: 'cors' });
+    const res = await fetch(url, { mode: 'cors' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const cs = await res.json();
     const labels = Object.fromEntries((cs.concept || []).map(c => [c.code, c.display]));
-    try { localStorage.setItem(LABELS_CACHE_KEY, JSON.stringify(labels)); } catch (e) { /* stockage indisponible */ }
+    try { localStorage.setItem(cacheKey, JSON.stringify(labels)); } catch (e) { /* stockage indisponible */ }
     return labels;
   } catch (e) {
-    try { return JSON.parse(localStorage.getItem(LABELS_CACHE_KEY)) || {}; } catch (e2) { return {}; }
+    try { return JSON.parse(localStorage.getItem(cacheKey)) || {}; } catch (e2) { return {}; }
   }
 }
 
@@ -250,18 +251,20 @@ async function init() {
   $('q').value = state.q;
   bindEvents();
   try {
-    const [res, labels] = await Promise.all([fetch(SPECS_URL, { cache: 'no-cache' }), loadCategorieLabels()]);
+    const [res, labels, statutLabels] = await Promise.all([fetch(SPECS_URL, { cache: 'no-cache' }),
+      loadLabels(CATEGORIES_URL, LABELS_CACHE_KEY), loadLabels(STATUTS_URL, STATUTS_CACHE_KEY)]);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     // masque = true : spécification à cacher (absent ou false : affichée)
     state.specs = (data.specifications || []).filter(i => i.masque !== true).map(normalizeSpec);
     state.labels = labels;
+    state.statutLabels = statutLabels;
     const label = c => labels[c] || c;
     const codes = [...new Set(state.specs.flatMap(s => s.categorie))];
     codes.sort((a, b) => (b === 'REF') - (a === 'REF') || label(a).localeCompare(label(b), 'fr'));
     state.categories = codes.map(c => ({ value: c, label: label(c) }));
     const present = new Set(state.specs.map(s => s.status).filter(Boolean));
-    state.statuses = Object.values(MATURITE).filter(l => present.has(l)).map(l => ({ value: l, label: l }));
+    state.statuses = CYCLE_DE_VIE.filter(c => present.has(c)).map(c => ({ value: c, label: statutLabels[c] || c }));
     // ignore les valeurs d'URL inconnues
     state.f.uc = new Set([...state.f.uc].filter(v => codes.includes(v)));
     const last = state.specs.map(s => s.date).filter(Boolean).sort().pop();
@@ -328,7 +331,7 @@ function renderChips() {
 }
 
 function renderCard(s) {
-  const tags = [(s.tag.includes('CI-SIS') ? 'CI-SIS' : ''), s.specType, s.status].filter(Boolean);
+  const tags = [(s.tag.includes('CI-SIS') ? 'CI-SIS' : ''), s.specType, state.statutLabels[s.status] || s.status].filter(Boolean);
   const hist = s.historyUrl ? `<a class="muted" href="${esc(s.historyUrl)}" target="_blank" rel="noopener">Historique</a>` : '';
   const ci = s.ciBuild ? `<a class="muted" href="${esc(s.ciBuild)}" target="_blank" rel="noopener">CI Build</a>` : '';
   const sep = hist && ci ? '<span class="sep" aria-hidden="true"></span>' : '';
