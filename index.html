@@ -648,7 +648,8 @@ async function loadSpecs() {
     const res = await fetch(SPECS_URL, { mode: 'cors', cache: 'no-cache' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
-    state.allSpecs    = (data.specifications || []).map(normalizeSpec);
+    // masque = true : spécification à cacher sur cette page (absent ou false : affichée)
+    state.allSpecs    = (data.specifications || []).filter(item => item.masque !== true).map(normalizeSpec);
     state.lastUpdated = new Date().toISOString();
     setIndicator('live');
     renderResults();
