@@ -427,7 +427,7 @@
 <header>
   <div class="header-logo">🇫🇷</div>
   <h1>Spécifications d'interopérabilité françaises</h1>
-  <p>Identifiez les standards FHIR, CDA et HL7v2 à implémenter pour votre cas d'usage — ANS, HL7 France, CI-SIS</p>
+  <p>Identifiez les standards FHIR, CDA et HL7v2 à implémenter pour votre cas d'usage — ANS, InteropSanté, CI-SIS</p>
   <div class="header-chips" aria-label="Exemples de recherche thématique">
     <span class="header-chips-label">Exemples :</span>
     <button class="eq-chip" data-query="prescription">Prescriptions</button>
@@ -470,7 +470,7 @@
         <span class="filter-label">Éditeur</span>
         <button class="filter-btn active" data-filter="publisher" data-value="all">Tous</button>
         <button class="filter-btn" data-filter="publisher" data-value="ANS">ANS</button>
-        <button class="filter-btn" data-filter="publisher" data-value="HL7 France">HL7 France</button>
+        <button class="filter-btn" data-filter="publisher" data-value="InteropSanté">InteropSanté</button>
         <button class="filter-btn" data-filter="publisher" data-value="Autre">Autres</button>
       </div>
       <div class="filter-group">
@@ -667,7 +667,7 @@ function matchesSpec(spec, filters, query) {
 
   if (pF !== 'all') {
     if (pF === 'Autre') {
-      if (['ANS','HL7 France'].includes(spec.publisher)) return false;
+      if (['ANS','InteropSanté'].includes(spec.publisher)) return false;
     } else if (pF === 'ANS') {
       if (spec.publisher !== 'ANS') return false;
     } else if (spec.publisher !== pF) return false;
@@ -749,7 +749,7 @@ function hl(text, q) {
 
 function pubBadgeClass(p) {
   if (p === 'ANS') return 'bp-ans';
-  if (p === 'HL7 France') return 'bp-hl7';
+  if (p === 'InteropSanté') return 'bp-hl7';
   if (p === 'INCa') return 'bp-inca';
   return 'bp-other';
 }
