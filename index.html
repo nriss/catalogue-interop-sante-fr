@@ -528,23 +528,6 @@
         <span class="filter-label">Catégorie</span>
         <select id="categorieSelect" aria-label="Catégorie">
           <option value="">Toutes</option>
-          <option value="ANEST">Anesthésie et réanimation</option>
-          <option value="AVC">Accident vasculaire cérébral</option>
-          <option value="BIO">Biologie</option>
-          <option value="CANCER">Cancer</option>
-          <option value="CARD">Cardiologie</option>
-          <option value="CSE">Carnet de santé de l'enfant</option>
-          <option value="DISP">Dispensation</option>
-          <option value="HOP">Hôpital</option>
-          <option value="IMG">Imagerie</option>
-          <option value="MS">Médico-social</option>
-          <option value="OBP">Obstétrique et périnatalité</option>
-          <option value="OPH">Ophtalmologie</option>
-          <option value="PROJ">Projet</option>
-          <option value="REF">Spécification de Référence</option>
-          <option value="REMB">Historique de remboursement</option>
-          <option value="TLM">Télémédecine</option>
-          <option value="VAC">Vaccination</option>
         </select>
       </div>
     </div>
@@ -641,15 +624,43 @@ async function init() {
   await loadSpecs();
 }
 
+const CATEGORIES_URL = 'https://nriss.github.io/metadata-interop-catalog/main/ig/fr/ValueSet-categorie-specification-vs.json';
+
+// Libellés des catégories : ValueSet publié (à défaut, le code est affiché tel quel).
+async function loadCategorieLabels() {
+  try {
+    const res = await fetch(CATEGORIES_URL, { mode: 'cors' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const vs = await res.json();
+    const contains = (vs.expansion && vs.expansion.contains) || [];
+    return Object.fromEntries(contains.map(c => [c.code, c.display]));
+  } catch (e) {
+    console.warn('Libellés des catégories indisponibles :', e);
+    return {};
+  }
+}
+
+// Le select ne propose que les catégories présentes dans le catalogue.
+function buildCategorieSelect(labels) {
+  const codes = [...new Set(state.allSpecs.flatMap(s => s.categorie || []))];
+  const label = c => labels[c] || c;
+  codes.sort((a, b) => label(a).localeCompare(label(b), 'fr'));
+  if (state.categorie && !codes.includes(state.categorie)) state.categorie = '';
+  categorieSelect.innerHTML = '<option value="">Toutes</option>' +
+    codes.map(c => `<option value="${esc(c)}">${esc(label(c))}</option>`).join('');
+  categorieSelect.value = state.categorie;
+}
+
 async function loadSpecs() {
   refreshBtn.disabled = true;
   setIndicator('loading');
   try {
-    const res = await fetch(SPECS_URL, { mode: 'cors', cache: 'no-cache' });
+    const [res, labels] = await Promise.all([fetch(SPECS_URL, { mode: 'cors', cache: 'no-cache' }), loadCategorieLabels()]);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     // masque = true : spécification à cacher sur cette page (absent ou false : affichée)
     state.allSpecs    = (data.specifications || []).filter(item => item.masque !== true).map(normalizeSpec);
+    buildCategorieSelect(labels);
     state.lastUpdated = new Date().toISOString();
     setIndicator('live');
     renderResults();
