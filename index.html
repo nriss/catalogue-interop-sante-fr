@@ -581,8 +581,8 @@
 <script>
 'use strict';
 
-// Choix de la version : la préférence est mémorisée (bascule en haut de page).
-if (localStorage.getItem('catalogue-version') === 'v2') {
+// Choix de la version : la v2 est la version par défaut ; le retour à la v1 est mémorisé (bascule en haut de page).
+if (localStorage.getItem('catalogue-version') !== 'v1') {
   location.replace('./v2.html' + location.search);
 }
 
