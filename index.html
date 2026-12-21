@@ -644,7 +644,8 @@ async function loadCategorieLabels() {
 function buildCategorieSelect(labels) {
   const codes = [...new Set(state.allSpecs.flatMap(s => s.categorie || []))];
   const label = c => labels[c] || c;
-  codes.sort((a, b) => label(a).localeCompare(label(b), 'fr'));
+  // Spécifications de référence (REF) en premier, puis tri alphabétique par libellé.
+  codes.sort((a, b) => (b === 'REF') - (a === 'REF') || label(a).localeCompare(label(b), 'fr'));
   if (state.categorie && !codes.includes(state.categorie)) state.categorie = '';
   categorieSelect.innerHTML = '<option value="">Toutes</option>' +
     codes.map(c => `<option value="${esc(c)}">${esc(label(c))}</option>`).join('');
