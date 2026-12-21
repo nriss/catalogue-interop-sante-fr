@@ -486,8 +486,6 @@
         <button class="filter-btn active" data-filter="status" data-value="all">Tous</button>
         <button class="filter-btn" data-filter="status" data-value="draft">Dev</button>
         <button class="filter-btn" data-filter="status" data-value="ballot">Ballot</button>
-        <button class="filter-btn" data-filter="status" data-value="trial-use">STU</button>
-        <button class="filter-btn" data-filter="status" data-value="final-text">Final</button>
       </div>
     </div>
   </div>
@@ -499,12 +497,12 @@
       <span id="resultCount">Chargement…</span>
       <span class="data-pill loading" id="dataIndicator">⟳ Chargement</span>
     </div>
-    <button class="refresh-btn" id="refreshBtn" title="Récupérer les données en direct depuis les APIs ANS/HL7">
+    <button class="refresh-btn" id="refreshBtn" title="Recharger le catalogue">
       <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/>
         <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
       </svg>
-      Actualiser en direct
+      Recharger
     </button>
   </div>
 
@@ -514,14 +512,10 @@
 </div>
 
 <footer>
-  Sources :
-  <a href="https://interop.esante.gouv.fr/ig/" target="_blank" rel="noopener">ANS</a> ·
-  <a href="https://hl7.fr/ig/" target="_blank" rel="noopener">HL7 France</a> ·
-  <a href="https://esante.gouv.fr/offres-services/ci-sis/espace-publication" target="_blank" rel="noopener">CI-SIS</a> ·
-  <a href="https://github.com/FHIR/ig-registry" target="_blank" rel="noopener">HL7 IG Registry</a>
+  Source des données :
+  <a href="https://github.com/nriss/metadata-builder-interop-catalog/blob/catalog-data/specifications.json" target="_blank" rel="noopener">specifications.json</a>
   <br>
-  Données rafraîchies automatiquement chaque jour ·
-  <a href="https://github.com/nriss/catalogue-interop-sante-fr" target="_blank" rel="noopener">Code source</a>
+    <a href="https://github.com/nriss/catalogue-interop-sante-fr" target="_blank" rel="noopener">Code source</a>
 </footer>
 
 <script>
@@ -531,8 +525,7 @@
 const state = {
   allSpecs: [],
   lastUpdated: null,
-  dataSource: 'loading',
-  filters: { publisher: 'all', specType: 'all', status: 'all' },
+    filters: { publisher: 'all', specType: 'all', status: 'all' },
   query: '',
   sort: 'date-desc',
 };
@@ -570,83 +563,62 @@ function updateURL() {
 }
 
 // ── Data loading ───────────────────────────────────────────────────────────
+// Unique source de données : le catalogue produit par metadata-builder-interop-catalog.
+const SPECS_URL = 'https://raw.githubusercontent.com/nriss/metadata-builder-interop-catalog/catalog-data/specifications.json';
+
 async function init() {
   readURLParams();
   syncUIToState();
   setupEvents();
+  await loadSpecs();
+}
+
+async function loadSpecs() {
+  refreshBtn.disabled = true;
+  setIndicator('loading');
   try {
-    const res = await fetch('./data/specs.json');
+    const res = await fetch(SPECS_URL, { mode: 'cors', cache: 'no-cache' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
-    state.allSpecs   = Array.isArray(data) ? data : (data.specs || []);
-    state.lastUpdated = data.lastUpdated || null;
-    state.dataSource  = 'cached';
-    setIndicator('cached');
+    state.allSpecs    = (data.specifications || []).map(normalizeSpec);
+    state.lastUpdated = new Date().toISOString();
+    setIndicator('live');
     renderResults();
-    // Auto-try live fetch in background after initial render
-    setTimeout(() => tryLiveFetch({ silent: true }), 3000);
   } catch (e) {
     console.error('Load error:', e);
     resultsEl.innerHTML = `<div class="state-msg"><div class="icon">⚠️</div><p>Impossible de charger les spécifications.<br><a href="./">Recharger la page</a></p></div>`;
     setIndicator('error');
     countEl.textContent = '';
-  }
-}
-
-// ── Live fetch ─────────────────────────────────────────────────────────────
-async function tryLiveFetch({ silent = false } = {}) {
-  if (!silent) { refreshBtn.disabled = true; setIndicator('loading'); }
-
-  const sources = [
-    { url: 'https://interop.esante.gouv.fr/ig/fhir/package-registry.json', publisher: 'ANS',        specType: 'FHIR'  },
-    { url: 'https://interop.esante.gouv.fr/ig/package-registry.json',      publisher: 'ANS',        specType: 'Autre' },
-    { url: 'https://hl7.fr/ig/fhir/package-registry.json',                 publisher: 'HL7 France', specType: 'FHIR'  },
-  ];
-
-  const results = await Promise.allSettled(sources.map(({ url, publisher, specType }) =>
-    fetch(url, { mode: 'cors', cache: 'no-cache' })
-      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(data => normalizeRegistry(data, publisher, specType))
-  ));
-
-  const liveSpecs = results
-    .filter(r => r.status === 'fulfilled' && r.value.length > 0)
-    .flatMap(r => r.value);
-
-  if (liveSpecs.length === 0) {
-    if (!silent) setIndicator('cors-blocked');
+  } finally {
     refreshBtn.disabled = false;
-    return;
   }
-
-  const liveCanonicals = new Set(liveSpecs.map(s => s.canonical).filter(Boolean));
-  const cachedOnly = state.allSpecs.filter(s => !liveCanonicals.has(s.canonical));
-  state.allSpecs    = [...liveSpecs, ...cachedOnly];
-  state.lastUpdated = new Date().toISOString();
-  state.dataSource  = 'live';
-  setIndicator('live');
-  renderResults();
-  refreshBtn.disabled = false;
 }
 
-function normalizeRegistry(data, publisher, specType) {
-  const arr = Array.isArray(data) ? data
-    : (data.guides || data.packages || Object.values(data).find(Array.isArray) || []);
-  return arr.filter(item => item && (item['package-id'] || item.id)).map(item => ({
-    id:            item['package-id'] || item.id || '',
-    title:         item.title || item.name || '',
-    description:   item.description || item.introduction || '',
-    canonical:     item.canonical || '',
-    publisher,
-    specType,
-    fhirVersion:   item.fhirVersion || item['fhir-version'] || [],
-    latestVersion: item.latest?.version || null,
-    latestDate:    item.latest?.date || null,
-    latestUrl:     item.latest?.path || item.canonical || '',
-    ciBuild:       item['ci-build'] || null,
-    historyUrl:    item.history || ((item.canonical || '') + '/history.html'),
-    status:        '',
-  }));
+// Statut déduit du suffixe de version (le catalogue ne fournit pas de champ statut).
+function statusFromVersion(v) {
+  if (/-ballot/i.test(v || ''))                   return 'ballot';
+  if (/-(snapshot|draft|ci-build)/i.test(v || '')) return 'draft';
+  return '';
+}
+
+function normalizeSpec(item) {
+  const liens = item.liens || {};
+  return {
+    id:            item.identifiant || '',
+    title:         item.titre || '',
+    description:   item.description || '',
+    canonical:     liens.specification || '',
+    publisher:     (item.porteur && item.porteur[0] && item.porteur[0].name) || 'Autre',
+    specType:      (item.standard && item.standard[0]) || 'Autre',
+    fhirVersion:   [],
+    latestVersion: item.version || null,
+    latestDate:    item.dateDernierePublication || null,
+    latestUrl:     liens.specification || '',
+    ciBuild:       liens.ciBuild || null,
+    historyUrl:    liens.historique || null,
+    sourceUrl:     liens.source || null,
+    status:        statusFromVersion(item.version),
+  };
 }
 
 // ── Filter / Sort logic ────────────────────────────────────────────────────
@@ -863,9 +835,7 @@ function setIndicator(status) {
   indicatorEl.className = 'data-pill';
   switch (status) {
     case 'loading':      indicatorEl.className += ' loading'; indicatorEl.textContent = '⟳ Chargement…'; break;
-    case 'cached':       indicatorEl.className += ' cached';  indicatorEl.textContent = '📦 Cache' + (state.lastUpdated ? ' · ' + fmtDate(state.lastUpdated) : ''); break;
-    case 'live':         indicatorEl.className += ' live';    indicatorEl.textContent = '✓ Données en direct'; break;
-    case 'cors-blocked': indicatorEl.className += ' cached';  indicatorEl.textContent = '⚠ Direct non disponible (CORS)'; break;
+    case 'live':         indicatorEl.className += ' live';    indicatorEl.textContent = '✓ Catalogue chargé'; break;
     case 'error':        indicatorEl.className += ' error';   indicatorEl.textContent = '✗ Erreur'; break;
   }
 }
@@ -937,7 +907,7 @@ function setupEvents() {
     renderResults();
   });
 
-  refreshBtn.addEventListener('click', () => tryLiveFetch({ silent: false }));
+  refreshBtn.addEventListener('click', loadSpecs);
 
   resultsEl.addEventListener('click', e => {
     const btn = e.target.closest('.copy-btn');
