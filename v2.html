@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spécifications d'interopérabilité (version 2)</title>
+<style>
+  /* Tokens issus du design system ANS (ansforge/DesignSystem) : gris bleutés, primaire #1D71B8, Futura PT */
+  :root {
+    --white: #fff;
+    --gray-100: #F8F9FB; --gray-200: #F2F3F7; --gray-300: #EDEEF3; --gray-400: #DEE0EA;
+    --gray-500: #C5C8DA; --gray-600: #969CBB; --gray-700: #697097; --gray-800: #464C6D; --gray-900: #343852;
+    --primary: #1D71B8; --primary-dark: #155a93; --primary-light: #E6F0FA;
+    --mint: #D6F5E6; --mint-text: #14573a;
+    --radius: 1.25rem;
+    --font: futura-pt, "Century Gothic", "Avenir Next", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--font); color: var(--gray-900); background: var(--gray-100); line-height: 1.5; }
+  a { color: var(--primary); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 1.5rem; }
+
+  /* Bascule de version */
+  .version-bar { background: var(--gray-900); color: #fff; font-size: .8rem; }
+  .version-bar .wrap { display: flex; justify-content: flex-end; align-items: center; gap: .6rem; padding-top: .4rem; padding-bottom: .4rem; }
+  .switch { display: inline-flex; align-items: center; gap: .5rem; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+  .switch .track { width: 36px; height: 20px; border-radius: 10px; background: var(--primary); position: relative; transition: background .15s; }
+  .switch .track::after { content: ''; position: absolute; top: 2px; left: 18px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .switch:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+  .breadcrumb { padding: 1.5rem 0 0; font-size: .95rem; color: var(--gray-700); }
+  .breadcrumb ol { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; }
+  .breadcrumb li + li::before { content: '›'; margin-right: .5rem; color: var(--gray-600); }
+  .breadcrumb [aria-current] { color: var(--primary); }
+
+  .hero { text-align: center; padding: 3rem 0 2rem; }
+  .eyebrow { font-size: .85rem; color: var(--gray-700); letter-spacing: .04em; }
+  h1 { font-size: 2.4rem; line-height: 1.15; margin: .5rem 0 1.2rem; color: var(--gray-900); }
+  .hero p { margin: 0; color: var(--gray-700); font-size: 1.05rem; }
+  .hero .updated { font-size: .95rem; margin-top: .25rem; }
+
+  .layout { display: grid; grid-template-columns: 260px 1fr; gap: 2.5rem; align-items: start; padding-bottom: 3rem; }
+
+  /* Filtres */
+  .filters { display: flex; flex-direction: column; gap: 1.1rem; }
+  fieldset.group { margin: 0; padding: 0; min-width: 0; border: 1px solid var(--gray-400); border-radius: 1rem; background: #fff; overflow: hidden; }
+  fieldset.group legend { float: left; width: 100%; padding: 1rem 1.1rem; font-weight: 700; background: var(--gray-200); border-bottom: 1px solid var(--gray-400); }
+  fieldset.group .opts { clear: both; padding: .9rem 1.1rem 1rem; display: flex; flex-direction: column; gap: .7rem; }
+  .opt { display: flex; align-items: center; gap: .7rem; cursor: pointer; font-size: .98rem; }
+  .opt input { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; flex: none; margin: 0; border: 1.5px solid var(--gray-600); border-radius: 3px; background: #fff; display: grid; place-content: center; cursor: pointer; }
+  .opt input:checked { border-color: var(--primary); }
+  .opt input:checked::after { content: ''; width: 10px; height: 10px; background: var(--primary); border-radius: 1px; }
+  .opt input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .opt .n { color: var(--gray-600); font-size: .8rem; margin-left: auto; }
+
+  /* Recherche */
+  .search { display: flex; gap: .8rem; flex-wrap: wrap; align-items: center; }
+  .search-field { flex: 1 1 320px; display: flex; align-items: center; background: #fff; border: 1px solid var(--gray-400); border-radius: 2rem; padding: 0 .3rem 0 1rem; min-width: 0; }
+  .search-field:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29,113,184,.18); }
+  .search-field svg { flex: none; color: var(--gray-600); }
+  .search-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; padding: .85rem .7rem; color: var(--gray-900); }
+  .btn { font: inherit; font-weight: 600; border-radius: 2rem; cursor: pointer; padding: .7rem 1.3rem; display: inline-flex; align-items: center; gap: .5rem; }
+  .btn-primary { background: var(--primary); color: #fff; border: 1px solid var(--primary); margin: .25rem 0; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-outline { background: #fff; color: var(--gray-900); border: 1px solid var(--gray-400); }
+  .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+  .btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  .summary { font-size: 1.6rem; line-height: 1.25; font-weight: 700; margin: 1.6rem 0 1rem; }
+  .summary .q { color: var(--primary); }
+  .chips { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1.4rem; }
+  .chip { display: inline-flex; align-items: center; gap: .55rem; background: var(--mint); color: var(--mint-text); border: 0; border-radius: 2rem; padding: .5rem 1rem; font: inherit; cursor: pointer; }
+  .chip:hover { filter: brightness(.96); }
+  .chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  /* Cartes */
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2rem; list-style: none; margin: 0; padding: 0; }
+  .card { background: #fff; border: 1px solid var(--gray-400); border-radius: var(--radius); padding: 1.4rem 1.5rem 1.2rem; display: flex; flex-direction: column; gap: .9rem; min-width: 0; }
+  .tags { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .tag { background: var(--gray-300); color: var(--gray-800); border-radius: 1rem; padding: .15rem .7rem; font-size: .78rem; }
+  .card h2 { font-size: 1.25rem; line-height: 1.25; margin: 0; color: var(--gray-900); }
+  .card .desc { margin: 0; color: var(--gray-700); font-size: .95rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; flex: 1; }
+  .info { background: var(--primary-light); color: var(--primary); border-radius: 1rem; padding: .7rem 1.2rem; font-size: .9rem; overflow-wrap: anywhere; }
+  .info strong { display: block; }
+  .links { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; font-size: .9rem; }
+  .links .sep { width: 1px; align-self: stretch; background: var(--gray-500); }
+  .links a.muted { color: var(--gray-700); }
+  .links a.main { margin-left: auto; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: .35rem; }
+  .links a.main:hover { text-decoration: underline; }
+
+  .empty { background: #fff; border: 1px dashed var(--gray-500); border-radius: var(--radius); padding: 2.5rem 1.5rem; text-align: center; color: var(--gray-700); }
+
+  /* Pagination */
+  .pagination { display: flex; justify-content: center; gap: .6rem; margin: 2.2rem 0 0; flex-wrap: wrap; }
+  .pagination button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--gray-400); background: #fff; font: inherit; color: var(--gray-900); cursor: pointer; }
+  .pagination button:hover { border-color: var(--primary); color: var(--primary); }
+  .pagination button[aria-current="page"] { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
+  .pagination button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  footer { border-top: 1px solid var(--gray-400); background: #fff; padding: 1.6rem 0; font-size: .9rem; color: var(--gray-700); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+  .error { background: #fff; border: 1px solid #D20024; color: #D20024; border-radius: var(--radius); padding: 1.5rem; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .cards { grid-template-columns: 1fr; }
+    h1 { font-size: 1.9rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="version-bar">
+  <div class="wrap">
+    <span id="versionLabel">Nouvelle version</span>
+    <button class="switch" id="versionSwitch" role="switch" aria-checked="true" aria-labelledby="versionLabel">
+      <span class="track" aria-hidden="true"></span>
+      <span>Revenir à l'ancienne version</span>
+    </button>
+  </div>
+</div>
+
+<div class="wrap">
+  <nav class="breadcrumb" aria-label="Fil d'Ariane">
+    <ol>
+      <li><a href="https://esante.gouv.fr/">Accueil</a></li>
+      <li><a href="https://esante.gouv.fr/offres-services">Offres</a></li>
+      <li><a href="https://esante.gouv.fr/offres-services/ci-sis">CI-SIS</a></li>
+      <li aria-current="page">Spécifications d'interopérabilité</li>
+    </ol>
+  </nav>
+
+  <header class="hero">
+    <div class="eyebrow">CI-SIS</div>
+    <h1>Spécifications d'interopérabilité</h1>
+    <p>Identifiez les standards FHIR, CDA et HL7v2 à implémenter pour votre cas d'usage : ANS, InteropSanté, CI-SIS.</p>
+    <p class="updated" id="updated"></p>
+  </header>
+
+  <main class="layout">
+    <aside class="filters" aria-label="Filtres" id="filters"></aside>
+
+    <section aria-label="Résultats">
+      <form class="search" id="searchForm" role="search">
+        <div class="search-field">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <label class="sr-only" for="q">Rechercher une spécification</label>
+          <input id="q" type="search" placeholder="Nom, identifiant, cas d'usage… (ex. « ordonnance », « ans.fhir… »)" autocomplete="off">
+          <button class="btn btn-primary" type="submit">Recherchez</button>
+        </div>
+        <button class="btn btn-outline" type="button" id="reset">Réinitialisez <span aria-hidden="true">✕</span></button>
+      </form>
+
+      <h2 class="summary" id="summary" aria-live="polite">Chargement…</h2>
+      <div class="chips" id="chips"></div>
+      <ul class="cards" id="cards"></ul>
+      <nav class="pagination" id="pagination" aria-label="Pagination"></nav>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    Source des données :
+    <a href="https://github.com/nriss/metadata-interop-catalog/blob/main/input/examples/SpecificationMetadataList.json" target="_blank" rel="noopener">SpecificationMetadataList.json</a>
+    ·
+    <a href="https://github.com/nriss/catalogue-interop-sante-fr" target="_blank" rel="noopener">Code source</a>
+  </div>
+</footer>
+
+<script>
+'use strict';
+
+const SPECS_URL = 'https://raw.githubusercontent.com/nriss/metadata-interop-catalog/main/input/examples/SpecificationMetadataList.json';
+const CATEGORIES_URL = 'https://nriss.github.io/metadata-interop-catalog/main/ig/fr/CodeSystem-categorie-specification-cs.json';
+const LABELS_CACHE_KEY = 'categorie-labels-v1';
+const VERSION_KEY = 'catalogue-version';
+const PAGE_SIZE = 12;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+// ── Filtres (groupes à choix multiples : OU dans un groupe, ET entre groupes) ──
+const GROUPS = [
+  { key: 'uc',  title: "Cas d'usage", options: () => state.categories },
+  { key: 'ed',  title: 'Éditeur', options: () => [
+      { value: 'ANS', label: 'ANS' }, { value: 'CI-SIS', label: 'CI-SIS' },
+      { value: 'InteropSanté', label: 'InteropSanté' }, { value: 'Autres', label: 'Autres' } ] },
+  { key: 'std', title: 'Standard', options: () => ['FHIR', 'CDA', 'HL7v2', 'Autres'].map(v => ({ value: v, label: v })) },
+  { key: 'st',  title: 'Statut', options: () => [{ value: 'Publié', label: 'Publié' }, { value: 'Ballot', label: 'Ballot' }] },
+];
+
+const PREDICATES = {
+  uc:  (s, v) => (s.categorie || []).includes(v),
+  ed:  (s, v) => v === 'CI-SIS' ? (s.tag || []).includes('CI-SIS')
+               : v === 'Autres' ? !['ANS', 'InteropSanté'].includes(s.publisher)
+               : s.publisher === v,
+  std: (s, v) => v === 'Autres' ? !['FHIR', 'CDA', 'HL7v2'].includes(s.specType) : s.specType === v,
+  st:  (s, v) => s.status === v,
+};
+
+const state = {
+  specs: [], categories: [], labels: {},
+  q: '', page: 1,
+  f: { uc: new Set(), ed: new Set(), std: new Set(), st: new Set() },
+};
+
+// ── Données ────────────────────────────────────────────────────────────────
+function normalizeSpec(item) {
+  const liens = item.liens || {};
+  return {
+    id: item.identifiant || '',
+    title: item.titre || '',
+    description: item.description || '',
+    url: liens.specification || '',
+    historyUrl: liens.historique || '',
+    ciBuild: liens.ciBuild || '',
+    publisher: (item.porteur && item.porteur[0] && item.porteur[0].name) || 'Autre',
+    specType: (item.standard && item.standard[0]) || 'Autre',
+    version: item.version || '',
+    date: item.dateDernierePublication || '',
+    tag: item.tag || [],
+    categorie: item.categorie || [],
+    status: /-ballot/i.test(item.version || '') ? 'Ballot' : 'Publié',
+  };
+}
+
+async function loadCategorieLabels() {
+  try {
+    const res = await fetch(CATEGORIES_URL, { mode: 'cors' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const cs = await res.json();
+    const labels = Object.fromEntries((cs.concept || []).map(c => [c.code, c.display]));
+    try { localStorage.setItem(LABELS_CACHE_KEY, JSON.stringify(labels)); } catch (e) { /* stockage indisponible */ }
+    return labels;
+  } catch (e) {
+    try { return JSON.parse(localStorage.getItem(LABELS_CACHE_KEY)) || {}; } catch (e2) { return {}; }
+  }
+}
+
+async function init() {
+  localStorage.setItem(VERSION_KEY, 'v2');
+  readURL();
+  $('q').value = state.q;
+  bindEvents();
+  try {
+    const [res, labels] = await Promise.all([fetch(SPECS_URL, { cache: 'no-cache' }), loadCategorieLabels()]);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    // masque = true : spécification à cacher (absent ou false : affichée)
+    state.specs = (data.specifications || []).filter(i => i.masque !== true).map(normalizeSpec);
+    state.labels = labels;
+    const label = c => labels[c] || c;
+    const codes = [...new Set(state.specs.flatMap(s => s.categorie))];
+    codes.sort((a, b) => (b === 'REF') - (a === 'REF') || label(a).localeCompare(label(b), 'fr'));
+    state.categories = codes.map(c => ({ value: c, label: label(c) }));
+    // ignore les valeurs d'URL inconnues
+    state.f.uc = new Set([...state.f.uc].filter(v => codes.includes(v)));
+    const last = state.specs.map(s => s.date).filter(Boolean).sort().pop();
+    if (last) $('updated').textContent = 'Dernière mise à jour : ' + new Date(last).toLocaleDateString('fr-FR');
+    render();
+  } catch (e) {
+    console.error(e);
+    $('summary').textContent = '';
+    $('cards').innerHTML = '<li class="error">Impossible de charger les spécifications. <a href="">Recharger la page</a></li>';
+  }
+}
+
+// ── Recherche / filtres ────────────────────────────────────────────────────
+function matches(spec, skipGroup) {
+  for (const g of GROUPS) {
+    if (g.key === skipGroup) continue;
+    const sel = state.f[g.key];
+    if (sel.size && ![...sel].some(v => PREDICATES[g.key](spec, v))) return false;
+  }
+  if (state.q) {
+    const hay = norm([spec.title, spec.description, spec.id, spec.publisher, spec.specType,
+      ...spec.categorie.map(c => state.labels[c] || c)].join(' '));
+    if (!norm(state.q).split(/\s+/).filter(Boolean).every(t => hay.includes(t))) return false;
+  }
+  return true;
+}
+
+function relevance(spec) {
+  const q = norm(state.q).trim();
+  if (!q) return 0;
+  const title = norm(spec.title), id = norm(spec.id);
+  return (title === q ? 100 : title.startsWith(q) ? 60 : title.includes(q) ? 30 : 0) + (id.includes(q) ? 20 : 0);
+}
+
+function results() {
+  return state.specs.filter(s => matches(s)).sort((a, b) =>
+    relevance(b) - relevance(a) || (b.date || '').localeCompare(a.date || '') || a.title.localeCompare(b.title, 'fr'));
+}
+
+// ── Rendu ──────────────────────────────────────────────────────────────────
+const fmtDate = d => d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const ICON_EXT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>';
+
+function renderFilters() {
+  $('filters').innerHTML = GROUPS.map(g => {
+    const opts = g.options();
+    if (!opts.length) return '';
+    return `<fieldset class="group"><legend>${esc(g.title)} :</legend><div class="opts">` + opts.map(o => {
+      const n = state.specs.filter(s => PREDICATES[g.key](s, o.value) && matches(s, g.key)).length;
+      return `<label class="opt"><input type="checkbox" data-g="${g.key}" value="${esc(o.value)}"${state.f[g.key].has(o.value) ? ' checked' : ''}>
+        <span>${esc(o.label)}</span><span class="n">${n}</span></label>`;
+    }).join('') + '</div></fieldset>';
+  }).join('');
+}
+
+function renderChips() {
+  const chips = [];
+  GROUPS.forEach(g => {
+    const labelOf = v => (g.options().find(o => o.value === v) || { label: v }).label;
+    state.f[g.key].forEach(v => chips.push(
+      `<button type="button" class="chip" data-g="${g.key}" data-v="${esc(v)}" aria-label="Retirer le filtre ${esc(labelOf(v))}">${esc(labelOf(v))} <span aria-hidden="true">✕</span></button>`));
+  });
+  $('chips').innerHTML = chips.join('');
+}
+
+function renderCard(s) {
+  const tags = [(s.tag.includes('CI-SIS') ? 'CI-SIS' : ''), s.specType, s.status].filter(Boolean);
+  const hist = s.historyUrl ? `<a class="muted" href="${esc(s.historyUrl)}" target="_blank" rel="noopener">Historique</a>` : '';
+  const ci = s.ciBuild ? `<a class="muted" href="${esc(s.ciBuild)}" target="_blank" rel="noopener">CI Build</a>` : '';
+  const sep = hist && ci ? '<span class="sep" aria-hidden="true"></span>' : '';
+  const main = s.url ? `<a class="main" href="${esc(s.url)}" target="_blank" rel="noopener">Voir la spécification ${ICON_EXT}<span class="sr-only"> : ${esc(s.title)} (nouvel onglet)</span></a>` : '';
+  const ver = [s.version ? 'v' + s.version : '', fmtDate(s.date)].filter(Boolean).join(' · ');
+  return `<li class="card">
+    <div class="tags">${tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+    <h2>${esc(s.title)}</h2>
+    <p class="desc">${esc(s.description)}</p>
+    <div class="info"><strong>${esc(ver)}</strong>${esc(s.id)}</div>
+    <div class="links">${hist}${sep}${ci}${main}</div>
+  </li>`;
+}
+
+function renderPagination(total) {
+  const pages = Math.ceil(total / PAGE_SIZE);
+  if (pages <= 1) { $('pagination').innerHTML = ''; return; }
+  let html = '';
+  for (let p = 1; p <= pages; p++)
+    html += `<button type="button" data-p="${p}"${p === state.page ? ' aria-current="page"' : ''} aria-label="Page ${p}">${p}</button>`;
+  if (state.page < pages) html += `<button type="button" data-p="${state.page + 1}" aria-label="Page suivante">›</button>`;
+  $('pagination').innerHTML = html;
+}
+
+function render() {
+  const list = results();
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  if (state.page > pages) state.page = pages;
+  const hasFilters = GROUPS.some(g => state.f[g.key].size);
+  const n = list.length;
+  const count = `${n} résultat${n > 1 ? 's' : ''}`;
+  $('summary').innerHTML = state.q
+    ? `${count} pour votre recherche <span class="q">“${esc(state.q)}”</span>${hasFilters ? ' après application des filtres' : ''} :`
+    : hasFilters ? `${count} après application des filtres :` : `${count}`;
+  renderFilters();
+  renderChips();
+  $('cards').innerHTML = n ? list.slice((state.page - 1) * PAGE_SIZE, state.page * PAGE_SIZE).map(renderCard).join('')
+    : '<li class="empty" style="grid-column:1/-1">Aucune spécification ne correspond à votre recherche. Essayez de retirer un filtre.</li>';
+  renderPagination(n);
+  writeURL();
+}
+
+// ── URL ────────────────────────────────────────────────────────────────────
+function readURL() {
+  const p = new URLSearchParams(location.search);
+  state.q = p.get('q') || '';
+  state.page = parseInt(p.get('p'), 10) || 1;
+  GROUPS.forEach(g => { state.f[g.key] = new Set((p.get(g.key) || '').split(',').filter(Boolean)); });
+}
+function writeURL() {
+  const p = new URLSearchParams();
+  if (state.q) p.set('q', state.q);
+  GROUPS.forEach(g => { if (state.f[g.key].size) p.set(g.key, [...state.f[g.key]].join(',')); });
+  if (state.page > 1) p.set('p', state.page);
+  const s = p.toString();
+  history.replaceState(null, '', s ? '?' + s : location.pathname);
+}
+
+// ── Évènements ─────────────────────────────────────────────────────────────
+function bindEvents() {
+  $('searchForm').addEventListener('submit', e => { e.preventDefault(); state.q = $('q').value.trim(); state.page = 1; render(); });
+  $('reset').addEventListener('click', () => {
+    state.q = ''; state.page = 1; $('q').value = '';
+    GROUPS.forEach(g => state.f[g.key].clear());
+    render();
+  });
+  $('filters').addEventListener('change', e => {
+    const t = e.target;
+    if (!t.matches('input[data-g]')) return;
+    const set = state.f[t.dataset.g];
+    t.checked ? set.add(t.value) : set.delete(t.value);
+    state.page = 1;
+    render();
+  });
+  $('chips').addEventListener('click', e => {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    state.f[b.dataset.g].delete(b.dataset.v);
+    state.page = 1;
+    render();
+  });
+  $('pagination').addEventListener('click', e => {
+    const b = e.target.closest('button[data-p]');
+    if (!b) return;
+    state.page = parseInt(b.dataset.p, 10);
+    render();
+    $('summary').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  // Bascule vers l'ancienne version (recherche conservée)
+  $('versionSwitch').addEventListener('click', () => {
+    localStorage.setItem(VERSION_KEY, 'v1');
+    const q = state.q ? '?q=' + encodeURIComponent(state.q) : '';
+    location.href = './index.html' + q;
+  });
+}
+
+init();
+</script>
+</body>
+</html>

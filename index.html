@@ -447,6 +447,13 @@
     .eq-chip:hover { background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.55); color: white; }
     .eq-chip:focus-visible { outline: 2px solid rgba(255,255,255,0.6); outline-offset: 2px; }
 
+    /* ── Bascule de version ── */
+    .version-bar { background: #1f2a44; color: #fff; font-size: 0.78rem; display: flex; justify-content: flex-end; align-items: center; gap: 0.6rem; padding: 0.35rem 1.5rem; }
+    .switch { display: inline-flex; align-items: center; gap: 0.5rem; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+    .switch .track { width: 36px; height: 20px; border-radius: 10px; background: #6b7a99; position: relative; transition: background 0.15s; }
+    .switch .track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+    .switch:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
     /* ── Responsive ── */
     @media (max-width: 640px) {
       header { padding: 1.5rem 1rem 1.25rem; }
@@ -458,6 +465,14 @@
   </style>
 </head>
 <body>
+
+<div class="version-bar">
+  <span id="versionLabel">Ancienne version</span>
+  <button class="switch" id="versionSwitch" role="switch" aria-checked="false" aria-labelledby="versionLabel">
+    <span class="track" aria-hidden="true"></span>
+    <span>Essayer la nouvelle version</span>
+  </button>
+</div>
 
 <header>
   <div class="header-logo">🇫🇷</div>
@@ -563,6 +578,11 @@
 
 <script>
 'use strict';
+
+// Choix de la version : la préférence est mémorisée (bascule en haut de page).
+if (localStorage.getItem('catalogue-version') === 'v2') {
+  location.replace('./v2.html' + location.search);
+}
 
 // ── State ──────────────────────────────────────────────────────────────────
 const state = {
@@ -1028,6 +1048,11 @@ function setupEvents() {
     });
   });
 }
+
+document.getElementById('versionSwitch').addEventListener('click', () => {
+  localStorage.setItem('catalogue-version', 'v2');
+  location.href = './v2.html' + (state.query ? '?q=' + encodeURIComponent(state.query) : '');
+});
 
 // ── Go ─────────────────────────────────────────────────────────────────────
 init();
