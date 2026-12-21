@@ -302,7 +302,6 @@
     .bv-fhir { background: #e3f6e8; color: #1b5e20; opacity: 0.9; }
 
     /* Status */
-    .bs-dev   { background: var(--grey-light); color: var(--grey); }
     .bs-bal   { background: var(--orange-light); color: var(--orange); }
     .bs-stu   { background: var(--blue-light); color: var(--blue); }
     .bs-fin   { background: var(--green-light); color: var(--green); }
@@ -484,7 +483,6 @@
       <div class="filter-group">
         <span class="filter-label">Statut</span>
         <button class="filter-btn active" data-filter="status" data-value="all">Tous</button>
-        <button class="filter-btn" data-filter="status" data-value="draft">Dev</button>
         <button class="filter-btn" data-filter="status" data-value="ballot">Ballot</button>
       </div>
       <div class="filter-group">
@@ -631,7 +629,6 @@ async function loadSpecs() {
 // Statut déduit du suffixe de version (le catalogue ne fournit pas de champ statut).
 function statusFromVersion(v) {
   if (/-ballot/i.test(v || ''))                   return 'ballot';
-  if (/-(snapshot|draft|ci-build)/i.test(v || '')) return 'draft';
   return '';
 }
 
@@ -679,10 +676,7 @@ function matchesSpec(spec, filters, query) {
   }
   if (sF !== 'all') {
     const s = spec.status || '';
-    if (sF === 'draft')      { if (s !== 'draft' && s !== 'ci-build') return false; }
-    else if (sF === 'trial-use') { if (s !== 'trial-use' && s !== 'release' && s !== 'normative+trial-use') return false; }
-    else if (sF === 'final-text') { if (s !== 'final-text' && s !== 'active' && s !== 'normative') return false; }
-    else if (s !== sF) return false;
+    if (s !== sF) return false;
   }
   if (state.cissis && !(spec.tag || []).includes('CI-SIS')) return false;
   if (state.categorie && !(spec.categorie || []).includes(state.categorie)) return false;
@@ -765,7 +759,6 @@ function statusBadge(s, publisher) {
   if (!s) {
     return '';
   }
-  if (s === 'ci-build' || s === 'draft') return `<span class="badge bs-dev" title="${esc(s)}">Dev</span>`;
   if (s === 'ballot')                    return `<span class="badge bs-bal">Ballot</span>`;
   if (s === 'trial-use' || s === 'release' || s === 'normative+trial-use') return `<span class="badge bs-stu">STU</span>`;
   if (s === 'final-text' || s === 'active' || s === 'normative') return `<span class="badge bs-fin">Final</span>`;
