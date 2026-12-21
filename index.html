@@ -178,6 +178,7 @@
       gap: 0.25rem;
       flex-wrap: wrap;
     }
+    .filter-check { font-size: 0.78rem; color: var(--text); display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
     .filter-label {
       font-size: 0.7rem;
       color: var(--text-muted);
@@ -470,11 +471,10 @@
         <button class="filter-btn active" data-filter="publisher" data-value="all">Tous</button>
         <button class="filter-btn" data-filter="publisher" data-value="ANS">ANS</button>
         <button class="filter-btn" data-filter="publisher" data-value="HL7 France">HL7 France</button>
-        <button class="filter-btn" data-filter="publisher" data-value="ANS (CI-SIS)">CI-SIS</button>
         <button class="filter-btn" data-filter="publisher" data-value="Autre">Autres</button>
       </div>
       <div class="filter-group">
-        <span class="filter-label">Type</span>
+        <span class="filter-label">Standard</span>
         <button class="filter-btn active" data-filter="specType" data-value="all">Tous</button>
         <button class="filter-btn" data-filter="specType" data-value="FHIR">FHIR</button>
         <button class="filter-btn" data-filter="specType" data-value="HL7v2">HL7v2</button>
@@ -486,6 +486,9 @@
         <button class="filter-btn active" data-filter="status" data-value="all">Tous</button>
         <button class="filter-btn" data-filter="status" data-value="draft">Dev</button>
         <button class="filter-btn" data-filter="status" data-value="ballot">Ballot</button>
+      </div>
+      <div class="filter-group">
+        <label class="filter-check"><input type="checkbox" id="cissisCheck"> CI-SIS uniquement</label>
       </div>
       <div class="filter-group">
         <span class="filter-label">Catégorie</span>
@@ -551,6 +554,7 @@ const state = {
     filters: { publisher: 'all', specType: 'all', status: 'all' },
   query: '',
   categorie: '',
+  cissis: false,
   sort: 'date-desc',
 };
 
@@ -565,6 +569,7 @@ const indicatorEl = $id('dataIndicator');
 const refreshBtn  = $id('refreshBtn');
 const sortSelect  = $id('sortSelect');
 const categorieSelect = $id('categorieSelect');
+const cissisCheck = $id('cissisCheck');
 
 // ── URL state ──────────────────────────────────────────────────────────────
 function readURLParams() {
@@ -574,6 +579,7 @@ function readURLParams() {
   state.filters.specType  = p.get('type')   || 'all';
   state.filters.status    = p.get('status') || 'all';
   state.categorie         = p.get('cat')    || '';
+  state.cissis            = p.get('cissis') === '1';
   state.sort              = p.get('sort')   || 'date-desc';
 }
 
@@ -584,6 +590,7 @@ function updateURL() {
   if (state.filters.specType  !== 'all')   p.set('type',   state.filters.specType);
   if (state.filters.status    !== 'all')   p.set('status', state.filters.status);
   if (state.categorie)                     p.set('cat',    state.categorie);
+  if (state.cissis)                        p.set('cissis', '1');
   if (state.sort !== 'date-desc')          p.set('sort',   state.sort);
   const str = p.toString();
   window.history.replaceState(null, '', str ? '?' + str : window.location.pathname);
@@ -645,6 +652,7 @@ function normalizeSpec(item) {
     historyUrl:    liens.historique || null,
     sourceUrl:     liens.source || null,
     categorie:     item.categorie || [],
+    tag:           item.tag || [],
     status:        statusFromVersion(item.version),
   };
 }
@@ -659,9 +667,9 @@ function matchesSpec(spec, filters, query) {
 
   if (pF !== 'all') {
     if (pF === 'Autre') {
-      if (['ANS','ANS (CI-SIS)','HL7 France'].includes(spec.publisher)) return false;
+      if (['ANS','HL7 France'].includes(spec.publisher)) return false;
     } else if (pF === 'ANS') {
-      if (spec.publisher !== 'ANS' && spec.publisher !== 'ANS (CI-SIS)') return false;
+      if (spec.publisher !== 'ANS') return false;
     } else if (spec.publisher !== pF) return false;
   }
   if (tF !== 'all') {
@@ -676,6 +684,7 @@ function matchesSpec(spec, filters, query) {
     else if (sF === 'final-text') { if (s !== 'final-text' && s !== 'active' && s !== 'normative') return false; }
     else if (s !== sF) return false;
   }
+  if (state.cissis && !(spec.tag || []).includes('CI-SIS')) return false;
   if (state.categorie && !(spec.categorie || []).includes(state.categorie)) return false;
   if (!query) return true;
   const tokens = norm(query).split(/\s+/).filter(Boolean);
@@ -740,7 +749,6 @@ function hl(text, q) {
 
 function pubBadgeClass(p) {
   if (p === 'ANS') return 'bp-ans';
-  if (p === 'ANS (CI-SIS)') return 'bp-cissis';
   if (p === 'HL7 France') return 'bp-hl7';
   if (p === 'INCa') return 'bp-inca';
   return 'bp-other';
@@ -755,7 +763,6 @@ function typeBadgeClass(t) {
 
 function statusBadge(s, publisher) {
   if (!s) {
-    if (publisher === 'ANS (CI-SIS)') return '<span class="badge bs-pub">Publié</span>';
     return '';
   }
   if (s === 'ci-build' || s === 'draft') return `<span class="badge bs-dev" title="${esc(s)}">Dev</span>`;
@@ -822,6 +829,7 @@ function renderCard(spec) {
   return `<article class="card">
   <div class="card-badges">
     <span class="badge ${pubBadgeClass(spec.publisher)}">${esc(spec.publisher)}</span>
+    ${(spec.tag || []).includes('CI-SIS') ? '<span class="badge bp-cissis">CI-SIS</span>' : ''}
     <span class="badge ${typeBadgeClass(spec.specType)}">${esc(spec.specType)}</span>${fhirLabel ? `
     <span class="badge bv-fhir">${esc(fhirLabel)}</span>` : ''}${statusBadge(spec.status, spec.publisher)}
   </div>
@@ -838,7 +846,7 @@ function renderResults() {
   const sorted   = sortSpecs(filtered);
   const total    = state.allSpecs.length;
   const hasFilter = state.query || state.filters.publisher !== 'all'
-                  || state.filters.specType !== 'all' || state.filters.status !== 'all';
+                  || state.filters.specType !== 'all' || state.filters.status !== 'all' || state.cissis || state.categorie;
 
   countEl.textContent = hasFilter
     ? `${sorted.length} résultat${sorted.length !== 1 ? 's' : ''} sur ${total}`
@@ -846,7 +854,7 @@ function renderResults() {
 
   if (sorted.length === 0) {
     const hasQ = state.query;
-    const hasF = state.filters.publisher !== 'all' || state.filters.specType !== 'all' || state.filters.status !== 'all';
+    const hasF = state.filters.publisher !== 'all' || state.filters.specType !== 'all' || state.filters.status !== 'all' || state.cissis || state.categorie;
     let msg;
     if (hasQ && hasF) msg = `Aucun résultat pour « ${esc(state.query)} » avec ces filtres — essayez de retirer un filtre.`;
     else if (hasQ)   msg = `Aucun résultat pour « ${esc(state.query)} » — essayez d'autres mots-clés.`;
@@ -877,6 +885,7 @@ function syncUIToState() {
 
   sortSelect.value = state.sort;
   categorieSelect.value = state.categorie;
+  cissisCheck.checked = state.cissis;
 
   ['publisher', 'specType', 'status'].forEach(dim => {
     document.querySelectorAll(`.filter-btn[data-filter="${dim}"]`).forEach(btn => {
@@ -934,6 +943,11 @@ function setupEvents() {
 
   sortSelect.addEventListener('change', () => {
     state.sort = sortSelect.value;
+    renderResults();
+  });
+
+  cissisCheck.addEventListener('change', () => {
+    state.cissis = cissisCheck.checked;
     renderResults();
   });
 
