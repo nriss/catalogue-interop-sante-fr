@@ -556,7 +556,7 @@
 
 <footer>
   Source des données :
-  <a href="https://github.com/nriss/metadata-builder-interop-catalog/blob/catalog-data/specifications.json" target="_blank" rel="noopener">specifications.json</a>
+  <a href="https://github.com/nriss/metadata-interop-catalog/blob/main/input/examples/SpecificationMetadataList.json" target="_blank" rel="noopener">SpecificationMetadataList.json</a>
   <br>
     <a href="https://github.com/nriss/catalogue-interop-sante-fr" target="_blank" rel="noopener">Code source</a>
 </footer>
@@ -614,8 +614,8 @@ function updateURL() {
 }
 
 // ── Data loading ───────────────────────────────────────────────────────────
-// Unique source de données : le catalogue produit par metadata-builder-interop-catalog.
-const SPECS_URL = 'https://raw.githubusercontent.com/nriss/metadata-builder-interop-catalog/catalog-data/specifications.json';
+// Unique source de données : le catalogue SpecificationMetadataList.json de metadata-interop-catalog.
+const SPECS_URL = 'https://raw.githubusercontent.com/nriss/metadata-interop-catalog/main/input/examples/SpecificationMetadataList.json';
 
 async function init() {
   readURLParams();
