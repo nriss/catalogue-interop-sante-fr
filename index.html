@@ -535,9 +535,9 @@
       <div class="filter-group">
         <span class="filter-label">Statut</span>
         <button class="filter-btn active" data-filter="status" data-value="all">Tous</button>
-        <button class="filter-btn" data-filter="status" data-value="public-comment">Concertation publique</button>
-        <button class="filter-btn" data-filter="status" data-value="for-implementation">Pour mise en œuvre</button>
-        <button class="filter-btn" data-filter="status" data-value="final-text">Texte final</button>
+        <button class="filter-btn" data-filter="status" data-value="public-comment">En concertation</button>
+        <button class="filter-btn" data-filter="status" data-value="for-implementation">Pour implémentation</button>
+        <button class="filter-btn" data-filter="status" data-value="final-text">Final</button>
       </div>
       <div class="filter-group">
         <label class="filter-check"><input type="checkbox" id="cissisCheck"><span class="box" aria-hidden="true"></span>CI-SIS uniquement</label>
@@ -726,7 +726,7 @@ function normalizeSpec(item) {
     sourceUrl:     liens.source || null,
     categorie:     item.categorie || [],
     tag:           item.tag || [],
-    status:        item.statutMaturite || statusFromVersion(item.version),
+    status:        (item.statutMaturite === 'trial-implementation' ? 'for-implementation' : item.statutMaturite) || statusFromVersion(item.version),
   };
 }
 
@@ -833,12 +833,12 @@ function typeBadgeClass(t) {
 
 function statusBadge(s) {
   const badges = {
-    'draft':              ['bs-dev', 'Brouillon'],
-    'public-comment':     ['bs-bal', 'Concertation publique'],
-    'for-implementation': ['bs-stu', 'Pour mise en œuvre'],
-    'final-text':         ['bs-fin', 'Texte final'],
+    'draft':              ['bs-dev', 'Version de travail'],
+    'public-comment':     ['bs-bal', 'En concertation'],
+    'for-implementation': ['bs-stu', 'Pour implémentation'],
+    'final-text':         ['bs-fin', 'Final'],
+    'deprecated':         ['bs-dev', 'Dépréciée'],
     'withdrawn':          ['bs-dev', 'Retirée'],
-    'deprecated':         ['bs-dev', 'Obsolète'],
   };
   const b = badges[s];
   return b ? `<span class="badge ${b[0]}">${b[1]}</span>` : '';

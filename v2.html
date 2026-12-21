@@ -173,9 +173,7 @@
 
 const SPECS_URL = 'https://raw.githubusercontent.com/nriss/metadata-interop-catalog/main/input/examples/SpecificationMetadataList.json';
 const CATEGORIES_URL = 'https://nriss.github.io/metadata-interop-catalog/main/ig/fr/CodeSystem-categorie-specification-cs.json';
-const STATUTS_URL = 'https://nriss.github.io/metadata-interop-catalog/main/ig/fr/CodeSystem-statut-maturite-specification-cs.json';
 const LABELS_CACHE_KEY = 'categorie-labels-v1';
-const STATUTS_CACHE_KEY = 'statut-maturite-labels-v1';
 const VERSION_KEY = 'catalogue-version';
 const PAGE_SIZE = 12;
 
@@ -203,14 +201,23 @@ const PREDICATES = {
 };
 
 const state = {
-  specs: [], categories: [], statuses: [], labels: {}, statutLabels: {},
+  specs: [], categories: [], statuses: [], labels: {},
   q: '', page: 1,
   f: { uc: new Set(), ed: new Set(), ci: new Set(), std: new Set(), st: new Set() },
 };
 
 // ── Données ────────────────────────────────────────────────────────────────
-// Statuts de maturité : cycle de vie du CI-SIS, dans l'ordre (libellés lus dans le CodeSystem publié).
-const CYCLE_DE_VIE = ['draft', 'public-comment', 'for-implementation', 'final-text', 'withdrawn', 'deprecated'];
+// Statuts de maturité : cycle de vie du CI-SIS, libellés de la doctrine
+// https://interop.esante.gouv.fr/ig/doctrine/cycle-de-vie.html (dans l'ordre du cycle de vie).
+const STATUT_LABELS = {
+  'draft': 'Version de travail',
+  'public-comment': 'En concertation',
+  'for-implementation': 'Pour implémentation',   // « trial-implementation » dans la doctrine
+  'final-text': 'Final',
+  'deprecated': 'Dépréciée',
+  'withdrawn': 'Retirée',
+};
+const CYCLE_DE_VIE = Object.keys(STATUT_LABELS);
 
 function normalizeSpec(item) {
   const liens = item.liens || {};
@@ -227,7 +234,7 @@ function normalizeSpec(item) {
     date: item.dateDernierePublication || '',
     tag: item.tag || [],
     categorie: item.categorie || [],
-    status: item.statutMaturite || '',
+    status: item.statutMaturite === 'trial-implementation' ? 'for-implementation' : (item.statutMaturite || ''),
   };
 }
 
@@ -251,20 +258,18 @@ async function init() {
   $('q').value = state.q;
   bindEvents();
   try {
-    const [res, labels, statutLabels] = await Promise.all([fetch(SPECS_URL, { cache: 'no-cache' }),
-      loadLabels(CATEGORIES_URL, LABELS_CACHE_KEY), loadLabels(STATUTS_URL, STATUTS_CACHE_KEY)]);
+    const [res, labels] = await Promise.all([fetch(SPECS_URL, { cache: 'no-cache' }), loadLabels(CATEGORIES_URL, LABELS_CACHE_KEY)]);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     // masque = true : spécification à cacher (absent ou false : affichée)
     state.specs = (data.specifications || []).filter(i => i.masque !== true).map(normalizeSpec);
     state.labels = labels;
-    state.statutLabels = statutLabels;
     const label = c => labels[c] || c;
     const codes = [...new Set(state.specs.flatMap(s => s.categorie))];
     codes.sort((a, b) => (b === 'REF') - (a === 'REF') || label(a).localeCompare(label(b), 'fr'));
     state.categories = codes.map(c => ({ value: c, label: label(c) }));
     const present = new Set(state.specs.map(s => s.status).filter(Boolean));
-    state.statuses = CYCLE_DE_VIE.filter(c => present.has(c)).map(c => ({ value: c, label: statutLabels[c] || c }));
+    state.statuses = CYCLE_DE_VIE.filter(c => present.has(c)).map(c => ({ value: c, label: STATUT_LABELS[c] }));
     // ignore les valeurs d'URL inconnues
     state.f.uc = new Set([...state.f.uc].filter(v => codes.includes(v)));
     const last = state.specs.map(s => s.date).filter(Boolean).sort().pop();
@@ -331,7 +336,7 @@ function renderChips() {
 }
 
 function renderCard(s) {
-  const tags = [(s.tag.includes('CI-SIS') ? 'CI-SIS' : ''), s.specType, state.statutLabels[s.status] || s.status].filter(Boolean);
+  const tags = [(s.tag.includes('CI-SIS') ? 'CI-SIS' : ''), s.specType, STATUT_LABELS[s.status] || s.status].filter(Boolean);
   const hist = s.historyUrl ? `<a class="muted" href="${esc(s.historyUrl)}" target="_blank" rel="noopener">Historique</a>` : '';
   const ci = s.ciBuild ? `<a class="muted" href="${esc(s.ciBuild)}" target="_blank" rel="noopener">CI Build</a>` : '';
   const sep = hist && ci ? '<span class="sep" aria-hidden="true"></span>' : '';
