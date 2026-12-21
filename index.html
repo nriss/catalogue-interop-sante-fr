@@ -153,7 +153,7 @@
       flex-shrink: 0;
     }
     .sort-label { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
-    #sortSelect {
+    #sortSelect, #categorieSelect {
       font-size: 0.78rem;
       border: 1px solid var(--border);
       border-radius: 6px;
@@ -163,7 +163,7 @@
       cursor: pointer;
       font-family: inherit;
     }
-    #sortSelect:focus { outline: none; border-color: var(--blue); }
+    #sortSelect:focus, #categorieSelect:focus { outline: none; border-color: var(--blue); }
 
     /* ── Filters ── */
     .filters {
@@ -409,7 +409,6 @@
       letter-spacing: 0.01em;
     }
     .eq-chip:hover { background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.55); color: white; }
-    .eq-chip.active { background: white; border-color: white; color: #1a3a6b; font-weight: 600; }
     .eq-chip:focus-visible { outline: 2px solid rgba(255,255,255,0.6); outline-offset: 2px; }
 
     /* ── Responsive ── */
@@ -428,25 +427,18 @@
   <div class="header-logo">🇫🇷</div>
   <h1>Spécifications d'interopérabilité françaises</h1>
   <p>Identifiez les standards FHIR, CDA et HL7v2 à implémenter pour votre cas d'usage — ANS, HL7 France, CI-SIS</p>
-  <div class="header-chips" aria-label="Catégories de spécifications">
-    <span class="header-chips-label">Catégories :</span>
-    <button class="eq-chip" data-categorie="ANEST">Anesthésie et réanimation</button>
-    <button class="eq-chip" data-categorie="AVC">Accident vasculaire cérébral</button>
-    <button class="eq-chip" data-categorie="BIO">Biologie</button>
-    <button class="eq-chip" data-categorie="CANCER">Cancer</button>
-    <button class="eq-chip" data-categorie="CARD">Cardiologie</button>
-    <button class="eq-chip" data-categorie="CSE">Carnet de santé de l'enfant</button>
-    <button class="eq-chip" data-categorie="DISP">Dispensation</button>
-    <button class="eq-chip" data-categorie="HOP">Hôpital</button>
-    <button class="eq-chip" data-categorie="IMG">Imagerie</button>
-    <button class="eq-chip" data-categorie="MS">Médico-social</button>
-    <button class="eq-chip" data-categorie="OBP">Obstétrique et périnatalité</button>
-    <button class="eq-chip" data-categorie="OPH">Ophtalmologie</button>
-    <button class="eq-chip" data-categorie="PROJ">Projet</button>
-    <button class="eq-chip" data-categorie="REF">Spécification de Référence</button>
-    <button class="eq-chip" data-categorie="REMB">Historique de remboursement</button>
-    <button class="eq-chip" data-categorie="TLM">Télémédecine</button>
-    <button class="eq-chip" data-categorie="VAC">Vaccination</button>
+  <div class="header-chips" aria-label="Exemples de recherche thématique">
+    <span class="header-chips-label">Exemples :</span>
+    <button class="eq-chip" data-query="prescription">Prescriptions</button>
+    <button class="eq-chip" data-query="biologie">Biologie</button>
+    <button class="eq-chip" data-query="imagerie">Imagerie</button>
+    <button class="eq-chip" data-query="vaccination">Vaccination</button>
+    <button class="eq-chip" data-query="annuaire">Annuaire santé</button>
+    <button class="eq-chip" data-query="synthèse">Synthèse médicale</button>
+    <button class="eq-chip" data-query="urgence">Urgences</button>
+    <button class="eq-chip" data-query="messagerie">Messagerie sécurisée</button>
+    <button class="eq-chip" data-query="cancer">Cancérologie</button>
+    <button class="eq-chip" data-query="maladies rares">Maladies rares</button>
   </div>
 </header>
 
@@ -494,6 +486,29 @@
         <button class="filter-btn active" data-filter="status" data-value="all">Tous</button>
         <button class="filter-btn" data-filter="status" data-value="draft">Dev</button>
         <button class="filter-btn" data-filter="status" data-value="ballot">Ballot</button>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">Catégorie</span>
+        <select id="categorieSelect" aria-label="Catégorie">
+          <option value="">Toutes</option>
+          <option value="ANEST">Anesthésie et réanimation</option>
+          <option value="AVC">Accident vasculaire cérébral</option>
+          <option value="BIO">Biologie</option>
+          <option value="CANCER">Cancer</option>
+          <option value="CARD">Cardiologie</option>
+          <option value="CSE">Carnet de santé de l'enfant</option>
+          <option value="DISP">Dispensation</option>
+          <option value="HOP">Hôpital</option>
+          <option value="IMG">Imagerie</option>
+          <option value="MS">Médico-social</option>
+          <option value="OBP">Obstétrique et périnatalité</option>
+          <option value="OPH">Ophtalmologie</option>
+          <option value="PROJ">Projet</option>
+          <option value="REF">Spécification de Référence</option>
+          <option value="REMB">Historique de remboursement</option>
+          <option value="TLM">Télémédecine</option>
+          <option value="VAC">Vaccination</option>
+        </select>
       </div>
     </div>
   </div>
@@ -549,6 +564,7 @@ const countEl     = $id('resultCount');
 const indicatorEl = $id('dataIndicator');
 const refreshBtn  = $id('refreshBtn');
 const sortSelect  = $id('sortSelect');
+const categorieSelect = $id('categorieSelect');
 
 // ── URL state ──────────────────────────────────────────────────────────────
 function readURLParams() {
@@ -854,17 +870,13 @@ function setIndicator(status) {
 }
 
 // ── Sync UI to state (used after reading URL params) ──────────────────────
-function syncChips() {
-  document.querySelectorAll('.eq-chip').forEach(c => c.classList.toggle('active', c.dataset.categorie === state.categorie));
-}
-
 function syncUIToState() {
   searchInput.value = state.query;
   clearBtn.classList.toggle('visible', state.query.length > 0);
   searchHint.style.display = state.query.length > 0 ? 'none' : '';
 
   sortSelect.value = state.sort;
-  syncChips();
+  categorieSelect.value = state.categorie;
 
   ['publisher', 'specType', 'status'].forEach(dim => {
     document.querySelectorAll(`.filter-btn[data-filter="${dim}"]`).forEach(btn => {
@@ -925,6 +937,11 @@ function setupEvents() {
     renderResults();
   });
 
+  categorieSelect.addEventListener('change', () => {
+    state.categorie = categorieSelect.value;
+    renderResults();
+  });
+
   refreshBtn.addEventListener('click', loadSpecs);
 
   resultsEl.addEventListener('click', e => {
@@ -941,9 +958,13 @@ function setupEvents() {
 
   document.querySelectorAll('.eq-chip').forEach(chip => {
     chip.addEventListener('click', () => {
-      state.categorie = state.categorie === chip.dataset.categorie ? '' : chip.dataset.categorie;
-      syncChips();
+      const q = chip.dataset.query;
+      searchInput.value = q;
+      state.query = q;
+      clearBtn.classList.add('visible');
+      searchHint.style.display = 'none';
       renderResults();
+      requestAnimationFrame(() => searchInput.focus());
     });
   });
 }
